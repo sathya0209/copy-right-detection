@@ -1,0 +1,8 @@
+Flask
+opencv-python
+numpy
+librosa
+soundfile
+ultralytics
+moviepy
+setuptools

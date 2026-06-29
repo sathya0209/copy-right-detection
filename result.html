@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Analysis Results - AI Copyright Detection</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+
+    <style>
+        /* --- CSS VARIABLES --- */
+        :root {
+            --danger: #EF4444;
+            --danger-bg: #FEF2F2;
+            --warning: #F59E0B;
+            --text-main: #111827;
+            --text-sub: #6B7280;
+            --bg-body: #F3F4F6;
+            --bg-card: #ffffff;
+            --border: #E5E7EB;
+            --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+            --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            --radius: 16px;
+        }
+
+        /* --- RESET & BASE --- */
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-body);
+            color: var(--text-main);
+            min-height: 100vh;
+            padding: 2rem;
+        }
+
+        h2, h3 { font-weight: 700; letter-spacing: -0.025em; }
+
+        /* --- LAYOUT GRID --- */
+        .dashboard-container {
+            max-width: 1400px;
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 1.5rem;
+            align-items: start;
+        }
+
+        /* --- LEFT COLUMN: VIDEO --- */
+        .video-section {
+            background: var(--bg-card);
+            padding: 1.25rem;
+            border-radius: var(--radius);
+            box-shadow: var(--shadow-md);
+            position: static;
+        }
+
+        .video-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+            gap: 1rem;
+            flex-wrap: wrap;
+        }
+
+        .video-actions {
+            display: flex;
+            gap: 0.5rem;
+            align-items: center;
+        }
+
+        .action-btn {
+            border: 1px solid var(--border);
+            background: #fff;
+            color: var(--text-main);
+            padding: 0.45rem 0.8rem;
+            border-radius: 10px;
+            font-size: 0.82rem;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .action-btn:hover {
+            border-color: #D1D5DB;
+            box-shadow: var(--shadow-sm);
+        }
+
+        .badge-status {
+            background-color: var(--danger-bg);
+            color: var(--danger);
+            padding: 0.25rem 0.75rem;
+            border-radius: 50px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        video {
+            width: 100%;
+            max-height: min(76vh, 900px);
+            aspect-ratio: 16 / 9;
+            object-fit: contain;
+            border-radius: 12px;
+            background-color: #000;
+            box-shadow: var(--shadow-sm);
+            outline: none;
+        }
+
+        .video-meta {
+            margin-top: 1rem;
+            display: flex;
+            gap: 1.5rem;
+            color: var(--text-sub);
+            font-size: 0.875rem;
+        }
+
+        /* --- RIGHT COLUMN: REPORT --- */
+        .report-section {
+            background: var(--bg-card);
+            padding: 1.5rem;
+            border-radius: var(--radius);
+            box-shadow: var(--shadow-md);
+            border: 1px solid var(--border);
+        }
+
+        .report-header {
+            margin-bottom: 1.5rem;
+            padding-bottom: 1rem;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .report-stats {
+            display: flex;
+            gap: 1rem;
+            margin-top: 0.5rem;
+        }
+
+        .stat-item {
+            font-size: 0.875rem;
+            color: var(--text-sub);
+        }
+
+        .stat-item strong {
+            color: var(--text-main);
+            font-weight: 600;
+        }
+
+        /* --- TIMELINE LIST --- */
+        .timeline-list {
+            list-style: none;
+            position: relative;
+        }
+
+        /* Vertical Line */
+        .timeline-list::before {
+            content: '';
+            position: absolute;
+            left: 11px;
+            top: 10px;
+            bottom: 0;
+            width: 2px;
+            background-color: var(--border);
+            z-index: 0;
+        }
+
+        .timeline-item {
+            position: relative;
+            margin-bottom: 1.5rem;
+            padding-left: 2.5rem;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+
+        .timeline-item:hover {
+            transform: translateX(4px);
+        }
+
+        /* Dot on the line */
+        .timeline-dot {
+            position: absolute;
+            left: 0;
+            top: 0;
+            width: 24px;
+            height: 24px;
+            background-color: var(--danger-bg);
+            border: 2px solid var(--danger);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1;
+        }
+
+        .timeline-dot svg {
+            width: 12px;
+            height: 12px;
+            color: var(--danger);
+        }
+
+        .card-content {
+            background-color: #FAFAFA;
+            border: 1px solid var(--border);
+            padding: 1rem;
+            border-radius: 12px;
+            transition: all 0.2s ease;
+        }
+
+        .timeline-item:hover .card-content {
+            border-color: var(--danger);
+            background-color: #fff;
+            box-shadow: var(--shadow-sm);
+        }
+
+        .time-stamp {
+            font-family: 'JetBrains Mono', monospace;
+            color: var(--danger);
+            font-weight: 600;
+            font-size: 0.9rem;
+            margin-bottom: 0.25rem;
+            display: block;
+        }
+
+        .match-confidence {
+            display: inline-block;
+            font-size: 0.75rem;
+            padding: 2px 8px;
+            background-color: #FEF3C7;
+            color: #D97706;
+            border-radius: 4px;
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+        }
+
+        .description {
+            font-size: 0.875rem;
+            color: var(--text-sub);
+            line-height: 1.4;
+        }
+
+        /* --- RESPONSIVE --- */
+        @media (max-width: 900px) {
+            .dashboard-container { grid-template-columns: 1fr; }
+            .video-section { position: static; }
+            video { max-height: 58vh; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="dashboard-container">
+        
+        <!-- LEFT: Video Player -->
+        <section class="video-section">
+            <div class="video-header">
+                <h2>Processed Video</h2>
+                <div class="video-actions">
+                    <span class="badge-status">Copyright Detected</span>
+                    <button class="action-btn" type="button" onclick="openFullscreen()">Fullscreen</button>
+                </div>
+            </div>
+
+            <video id="mainVideo" controls poster="https://via.placeholder.com/800x450?text=Video+Preview">
+                <source src="{{ video_path }}" type="video/mp4">
+                Your browser does not support the video tag.
+            </video>
+
+            <div class="video-meta">
+                <span><strong>Duration:</strong> 00:10</span>
+                <span><strong>Format:</strong> MP4</span>
+                <span><strong>Resolution:</strong> 1080p</span>
+            </div>
+        </section>
+
+        <!-- RIGHT: Analysis Report -->
+        <section class="report-section">
+            <div class="report-header">
+                <h3>Detected Sections</h3>
+                <div class="report-stats">
+                    <span class="stat-item">Violations: <strong>3</strong></span>
+                    <span class="stat-item">Risk: <strong style="color: var(--danger);">High</strong></span>
+                </div>
+            </div>
+
+            <ul class="timeline-list">
+                
+                {% for t in timestamps %}
+                <li class="timeline-item">
+                    <div class="timeline-dot">
+                        <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                        </svg>
+                    </div>
+                    <div class="card-content">
+                        <span class="time-stamp">{{ t }}</span>
+                        <span class="match-confidence">Detected</span>
+                        <p class="description">Copyright-related event found by analysis pipeline.</p>
+                    </div>
+                </li>
+                {% else %}
+                <li class="timeline-item">
+                    <div class="card-content">
+                        <span class="time-stamp">No detections</span>
+                        <p class="description">No logo or audio copyright segments were detected.</p>
+                    </div>
+                </li>
+                {% endfor %}
+
+            </ul>
+        </section>
+
+    </div>
+
+    <!-- JavaScript for Interaction -->
+    <script>
+        // Function to jump video to a specific time
+        function jumpToTime(seconds) {
+            const video = document.getElementById('mainVideo');
+            video.currentTime = seconds;
+            video.play();
+        }
+
+        function openFullscreen() {
+            const video = document.getElementById('mainVideo');
+            if (video.requestFullscreen) {
+                video.requestFullscreen();
+            } else if (video.webkitRequestFullscreen) {
+                video.webkitRequestFullscreen();
+            } else if (video.msRequestFullscreen) {
+                video.msRequestFullscreen();
+            }
+        }
+    </script>
+
+</body>
+</html>

@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Upload Video - AI Analysis</title>
+    <!-- Importing Inter Font -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <style>
+        /* --- CSS VARIABLES --- */
+        :root {
+            --primary: #4F46E5;
+            --primary-hover: #4338ca;
+            --primary-light: #EEF2FF;
+            --text-main: #111827;
+            --text-sub: #6B7280;
+            --bg-body: #F3F4F6;
+            --bg-card: #ffffff;
+            --border: #E5E7EB;
+            --border-active: #4F46E5;
+            --shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.05), 0 4px 6px -2px rgba(0, 0, 0, 0.025);
+            --radius: 16px;
+        }
+
+        /* --- RESET & BASE --- */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Inter', sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-body);
+            background-image: radial-gradient(at 0% 0%, rgba(79, 70, 229, 0.05) 0px, transparent 50%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            padding: 2rem;
+        }
+
+        /* Background video */
+        .bg-video {
+            position: fixed;
+            right: 0;
+            bottom: 0;
+            min-width: 100%;
+            min-height: 100%;
+            width: auto;
+            height: auto;
+            z-index: -2;
+            object-fit: cover;
+            filter: brightness(0.45) saturate(0.9);
+        }
+
+        .bg-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(6, 11, 20, 0.35);
+            z-index: -1;
+            pointer-events: none;
+        }
+
+        /* --- CARD CONTAINER --- */
+        .upload-card {
+            background: var(--bg-card);
+            width: 100%;
+            max-width: 600px;
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            padding: 2.5rem;
+            border: 1px solid rgba(255, 255, 255, 0.8);
+            animation: fadeIn 0.5s ease-out;
+            position: relative;
+            z-index: 2;
+        }
+
+        /* --- HEADER --- */
+        .card-header {
+            text-align: center;
+            margin-bottom: 2rem;
+        }
+
+        .card-header h2 {
+            font-size: 1.75rem;
+            font-weight: 700;
+            color: var(--text-main);
+            margin-bottom: 0.5rem;
+        }
+
+        .card-header p {
+            color: var(--text-sub);
+            font-size: 0.95rem;
+        }
+
+        /* --- DRAG & DROP ZONE --- */
+        .drop-zone {
+            position: relative;
+            border: 2px dashed var(--border);
+            border-radius: var(--radius);
+            padding: 3rem 1.5rem;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            background-color: #FAFAFA;
+        }
+
+        .drop-zone:hover, .drop-zone.drag-over {
+            border-color: var(--primary);
+            background-color: var(--primary-light);
+        }
+
+        .drop-zone-content {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 1rem;
+            pointer-events: none; /* Let clicks pass to the container */
+        }
+
+        .icon-circle {
+            width: 64px;
+            height: 64px;
+            background-color: white;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+            color: var(--primary);
+            margin-bottom: 0.5rem;
+        }
+
+        .drop-text h3 {
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: var(--text-main);
+        }
+
+        .drop-text p {
+            font-size: 0.875rem;
+            color: var(--text-sub);
+            margin-top: 0.25rem;
+        }
+
+        .browse-link {
+            color: var(--primary);
+            font-weight: 600;
+            text-decoration: underline;
+            cursor: pointer;
+        }
+
+        /* --- FILE PREVIEW (Hidden by default) --- */
+        .file-preview {
+            display: none; /* Toggled via JS */
+            align-items: center;
+            gap: 1rem;
+            padding: 1rem;
+            background-color: #F9FAFB;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            margin-top: 1.5rem;
+            animation: slideDown 0.3s ease;
+        }
+
+        .file-icon {
+            width: 48px;
+            height: 48px;
+            background-color: #E0E7FF;
+            color: var(--primary);
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .file-details {
+            flex: 1;
+            overflow: hidden;
+        }
+
+        .file-name {
+            font-weight: 600;
+            color: var(--text-main);
+            font-size: 0.95rem;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .file-size {
+            font-size: 0.8rem;
+            color: var(--text-sub);
+        }
+
+        .remove-btn {
+            background: none;
+            border: none;
+            color: #EF4444;
+            cursor: pointer;
+            padding: 8px;
+            border-radius: 50%;
+            transition: background 0.2s;
+        }
+
+        .remove-btn:hover {
+            background-color: #FEE2E2;
+        }
+
+        /* --- FORM & BUTTON --- */
+        form {
+            margin-top: 2rem;
+        }
+
+        .info-text {
+            font-size: 0.8rem;
+            color: var(--text-sub);
+            text-align: center;
+            margin-bottom: 1.5rem;
+            background: #F3F4F6;
+            padding: 0.75rem;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .upload-btn {
+            width: 100%;
+            padding: 1rem;
+            background-color: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            box-shadow: 0 4px 6px -1px rgba(79, 70, 229, 0.3);
+        }
+
+        .upload-btn:hover {
+            background-color: var(--primary-hover);
+            transform: translateY(-1px);
+        }
+
+        .upload-btn:disabled {
+            background-color: #9CA3AF;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        /* Spinner for Loading */
+        .spinner {
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(255,255,255,0.3);
+            border-radius: 50%;
+            border-top-color: white;
+            animation: spin 0.8s linear infinite;
+            display: none;
+        }
+
+        /* --- ANIMATIONS --- */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes slideDown {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        /* Mobile */
+        @media (max-width: 480px) {
+            .upload-card { padding: 1.5rem; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Background video (kept in static/background.mp4) -->
+    <video class="bg-video" autoplay muted loop playsinline>
+        <source src="{{ url_for('static', filename='background.mp4') }}" type="video/mp4">
+    </video>
+    <div class="bg-overlay"></div>
+
+
+    <div class="upload-card">
+        <div class="card-header">
+            <h2>Upload Video</h2>
+            <p>Upload your content to scan for copyright infringements.</p>
+        </div>
+
+        <form action="/upload" method="POST" enctype="multipart/form-data" id="uploadForm">
+            
+            <!-- Hidden Input -->
+            <input type="file" id="videoInput" name="video" accept="video/*" required style="display: none;">
+
+            <!-- Visual Drag & Drop Zone -->
+            <div class="drop-zone" id="dropZone">
+                <div class="drop-zone-content" id="dropContent">
+                    <div class="icon-circle">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+                        </svg>
+                    </div>
+                    <div class="drop-text">
+                        <h3><span class="browse-link">Click to browse</span> or drag file here</h3>
+                        <p>MP4, MOV, AVI (Max 500MB)</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- File Preview (Populated via JS) -->
+            <div class="file-preview" id="filePreview">
+                <div class="file-icon">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                    </svg>
+                </div>
+                <div class="file-details">
+                    <div class="file-name" id="fileName">video.mp4</div>
+                    <div class="file-size" id="fileSize">12.5 MB</div>
+                </div>
+                <button type="button" class="remove-btn" id="removeBtn" aria-label="Remove file">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+
+            <div class="info-text">
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+                AI analysis starts immediately after upload.
+            </div>
+
+            <button type="submit" class="upload-btn" id="submitBtn">
+                <div class="spinner" id="spinner"></div>
+                <span id="btnText">Upload & Analyze</span>
+                <svg id="btnIcon" xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M14 5l7 7m0 0l-7 7m7-7H3" />
+                </svg>
+            </button>
+        </form>
+    </div>
+
+    <script>
+        const dropZone = document.getElementById('dropZone');
+        const fileInput = document.getElementById('videoInput');
+        const filePreview = document.getElementById('filePreview');
+        const fileNameDisplay = document.getElementById('fileName');
+        const fileSizeDisplay = document.getElementById('fileSize');
+        const removeBtn = document.getElementById('removeBtn');
+        const submitBtn = document.getElementById('submitBtn');
+        const spinner = document.getElementById('spinner');
+        const btnText = document.getElementById('btnText');
+        const btnIcon = document.getElementById('btnIcon');
+
+        // Trigger input when clicking drop zone
+        dropZone.addEventListener('click', () => fileInput.click());
+
+        // Drag & Drop Events
+        ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+            dropZone.addEventListener(eventName, preventDefaults, false);
+        });
+
+        function preventDefaults(e) {
+            e.preventDefault();
+            e.stopPropagation();
+        }
+
+        ['dragenter', 'dragover'].forEach(eventName => {
+            dropZone.addEventListener(eventName, () => dropZone.classList.add('drag-over'), false);
+        });
+
+        ['dragleave', 'drop'].forEach(eventName => {
+            dropZone.addEventListener(eventName, () => dropZone.classList.remove('drag-over'), false);
+        });
+
+        dropZone.addEventListener('drop', handleDrop, false);
+
+        function handleDrop(e) {
+            const dt = e.dataTransfer;
+            const files = dt.files;
+            handleFiles(files);
+        }
+
+        fileInput.addEventListener('change', function() {
+            handleFiles(this.files);
+        });
+
+        function handleFiles(files) {
+            if (files.length > 0) {
+                const file = files[0];
+                if (file.type.startsWith('video/')) {
+                    showFilePreview(file);
+                } else {
+                    alert('Please upload a valid video file.');
+                }
+            }
+        }
+
+        function showFilePreview(file) {
+            // Format file size
+            const size = (file.size / 1024 / 1024).toFixed(2) + ' MB';
+            
+            fileNameDisplay.textContent = file.name;
+            fileSizeDisplay.textContent = size;
+
+            // Switch Views
+            dropZone.style.display = 'none';
+            filePreview.style.display = 'flex';
+        }
+
+        // Remove File Logic
+        removeBtn.addEventListener('click', () => {
+            fileInput.value = ''; // Reset input
+            filePreview.style.display = 'none';
+            dropZone.style.display = 'block';
+        });
+
+        // Form Submission Simulation
+        document.getElementById('uploadForm').addEventListener('submit', function(e) {
+            if(!fileInput.files.length) {
+                e.preventDefault(); // Prevent submit if empty (though HTML required handles this)
+                return;
+            }
+
+            // Visual feedback only (The form will actually submit to /upload)
+            submitBtn.disabled = true;
+            spinner.style.display = 'block';
+            btnText.textContent = 'Analyzing...';
+            btnIcon.style.display = 'none';
+            
+            // Note: The page will navigate to /upload. 
+            // In a real SPA/AJAX app, you would preventDefault() here and fetch() instead.
+        });
+    </script>
+</body>
+</html>
